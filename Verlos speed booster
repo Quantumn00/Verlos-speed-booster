@@ -1,0 +1,209 @@
+-- LocalScript: ULTIMATE FIX - PERMANENT LOCAL SPEED BOOST! Uses AssemblyLinearVelocity for TRUE FOREVER speed.
+-- Place in StarterPlayer > StarterPlayerScripts
+-- Bypasses ALL WalkSpeed resets - feels super fast FOREVER until STOP! 🚀
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Boost state
+local boosting = false
+local targetSpeed = 100
+local boostConnection = nil
+
+-- Function to get Humanoid & Root safely
+local function getCharacterParts()
+    local character = player.Character
+    if character then
+        local humanoid = character:FindFirstChild("Humanoid")
+        local root = character:FindFirstChild("HumanoidRootPart")
+        if humanoid and root then
+            return humanoid, root, character
+        end
+    end
+    return nil, nil, nil
+end
+
+-- Start boost loop (RenderStepped + Velocity FORCE = UNBREAKABLE!)
+local function startBoost()
+    boosting = true
+    
+    boostConnection = RunService.RenderStepped:Connect(function()
+        if boosting then
+            local humanoid, root = getCharacterParts()
+            if humanoid and root then
+                -- Set WalkSpeed & JumpPower
+                humanoid.WalkSpeed = targetSpeed
+                humanoid.JumpPower = math.clamp(50 + (targetSpeed / 2), 50, 150)
+                
+                -- FORCE VELOCITY in move direction - PERMANENT SPEED!
+                local moveVel = humanoid.MoveDirection * targetSpeed
+                root.AssemblyLinearVelocity = Vector3.new(
+                    moveVel.X,
+                    root.AssemblyLinearVelocity.Y,
+                    moveVel.Z
+                )
+            end
+        else
+            if boostConnection then
+                boostConnection:Disconnect()
+                boostConnection = nil
+            end
+        end
+    end)
+end
+
+-- Stop boost (reset to normal)
+local function stopBoost()
+    boosting = false
+    local humanoid, root = getCharacterParts()
+    if humanoid then
+        humanoid.WalkSpeed = 16
+        humanoid.JumpPower = 50
+    end
+    -- Loop auto-stops, normal physics resume
+end
+
+-- Create ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "VerloSpeedBooster"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = playerGui
+
+-- Main Frame
+local frame = Instance.new("Frame")
+frame.Name = "BoosterFrame"
+frame.Size = UDim2.new(0.35, 0, 0, 200)
+frame.Position = UDim2.new(0.5, -0.175, 1, -210)
+frame.AnchorPoint = Vector2.new(0.5, 1)
+frame.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Draggable = true
+frame.Parent = screenGui
+
+local frameCorner = Instance.new("UICorner")
+frameCorner.CornerRadius = UDim.new(0, 12)
+frameCorner.Parent = frame
+
+local frameStroke = Instance.new("UIStroke")
+frameStroke.Color = Color3.fromRGB(100, 100, 120)
+frameStroke.Thickness = 1
+frameStroke.Parent = frame
+
+-- Title
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 35)
+title.Position = UDim2.new(0, 0, 0, 5)
+title.BackgroundTransparency = 1
+title.Text = "Verlo speed booster"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.TextScaled = true
+title.Font = Enum.Font.GothamBold
+title.Parent = frame
+
+-- Speed Input (numbers only)
+local input = Instance.new("TextBox")
+input.Name = "SpeedInput"
+input.Size = UDim2.new(0.85, 0, 0, 35)
+input.Position = UDim2.new(0.075, 0, 0, 45)
+input.BackgroundColor3 = Color3.fromRGB(55, 55, 65)
+input.BorderSizePixel = 0
+input.Text = "100"
+input.PlaceholderText = "Speed (16-300)"
+input.PlaceholderColor3 = Color3.fromRGB(150, 150, 170)
+input.TextColor3 = Color3.fromRGB(255, 255, 255)
+input.TextScaled = true
+input.Font = Enum.Font.Gotham
+input.Parent = frame
+
+local inputCorner = Instance.new("UICorner")
+inputCorner.CornerRadius = UDim.new(0, 8)
+inputCorner.Parent = input
+
+-- Numbers ONLY filter
+input:GetPropertyChangedSignal("Text"):Connect(function()
+    input.Text = input.Text:gsub("%D+", "")
+end)
+
+-- Status Label
+local status = Instance.new("TextLabel")
+status.Name = "StatusLabel"
+status.Size = UDim2.new(0.85, 0, 0, 25)
+status.Position = UDim2.new(0.075, 0, 0, 85)
+status.BackgroundTransparency = 1
+status.Text = "OFF"
+status.TextColor3 = Color3.fromRGB(255, 100, 100)
+status.TextScaled = true
+status.Font = Enum.Font.Gotham
+status.Parent = frame
+
+-- Boost Toggle Button
+local boostButton = Instance.new("TextButton")
+boostButton.Name = "BoostButton"
+boostButton.Size = UDim2.new(0.85, 0, 0, 35)
+boostButton.Position = UDim2.new(0.075, 0, 0, 115)
+boostButton.BackgroundColor3 = Color3.fromRGB(0, 170, 0)
+boostButton.BorderSizePixel = 0
+boostButton.Text = "START BOOST"
+boostButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+boostButton.TextScaled = true
+boostButton.Font = Enum.Font.GothamBold
+boostButton.Parent = frame
+
+local buttonCorner = Instance.new("UICorner")
+buttonCorner.CornerRadius = UDim.new(0, 8)
+buttonCorner.Parent = boostButton
+
+-- Update UI function
+local function updateUI()
+    if boosting then
+        boostButton.BackgroundColor3 = Color3.fromRGB(170, 0, 0)
+        boostButton.Text = "STOP BOOST"
+        status.Text = "ON (" .. targetSpeed .. ")"
+        status.TextColor3 = Color3.fromRGB(0, 255, 0)
+    else
+        boostButton.BackgroundColor3 = Color3.fromRGB(0, 170, 0)
+        boostButton.Text = "START BOOST"
+        status.Text = "OFF"
+        status.TextColor3 = Color3.fromRGB(255, 100, 100)
+    end
+end
+
+-- Hover effects
+boostButton.MouseEnter:Connect(function()
+    if boosting then
+        boostButton.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
+    else
+        boostButton.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
+    end
+end)
+boostButton.MouseLeave:Connect(updateUI)
+
+-- Toggle boost
+boostButton.Activated:Connect(function()
+    targetSpeed = math.clamp(tonumber(input.Text) or 100, 16, 300)
+    input.Text = tostring(targetSpeed)
+    
+    if boosting then
+        stopBoost()
+    else
+        startBoost()
+    end
+    updateUI()
+end)
+
+-- Respawn: Auto-reapply if boosting
+player.CharacterAdded:Connect(function()
+    task.wait(0.1)
+    if boosting then
+        local humanoid, _ = getCharacterParts()
+        if humanoid then
+            humanoid.WalkSpeed = targetSpeed
+            humanoid.JumpPower = math.clamp(50 + (targetSpeed / 2), 50, 150)
+        end
+    end
+end)
+
+print("Verlo Speed Booster v3.0 - UNBREAKABLE PERMANENT SPEED LOADED! 🚀")
